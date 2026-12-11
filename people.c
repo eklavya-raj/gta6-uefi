@@ -1,4 +1,6 @@
+#ifndef GTA6_NATIVE
 __asm__(".section .rdata,\"dr\"\n.p2align 4\n.globl pplz\npplz:\n.incbin \"people.lz\"\n.text\n");
+#endif
 extern const u8 pplz[];
 
 #define NB 19
