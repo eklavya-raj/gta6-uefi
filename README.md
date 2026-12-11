@@ -16,4 +16,8 @@ build needs clang and lld-link, or skip it and use the `game.efi` that's already
 
 arrows or wasd to drive, enter to get in and out, mouse for the camera, m for the map, j in a taxi for fares, 1 2 3 for weapons, ctrl to shoot.
 
+## mac
+
+There is also a native macOS app that skips UEFI/QEMU: `sh mac/build.sh && open GTA6.app`. It is CPU-rendered through CoreGraphics and does **not** use Metal, even though the Mac supports it. See [mac/README.md](mac/README.md) for build notes, Metal status and the full keyboard/mouse tutorial.
+
 The map is baked with `osm/bake.py` from OpenStreetMap, Miami-Dade County data, a NOAA lidar scan and NAIP photos. `lidar/steps.txt` has how, credits are in `MAP_DATA.txt` and `PEOPLE_DATA.txt`.
