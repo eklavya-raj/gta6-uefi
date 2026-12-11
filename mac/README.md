@@ -5,42 +5,46 @@ without UEFI or QEMU.
 
 ## Does this build use Metal?
 
-**No.** It runs natively on a Mac, but it does not use Metal.
+The game is still a **CPU software renderer**, but it now has an optional Metal
+**presentation** path.
 
-What the current `GTA6.app` actually does:
+- `frame.c` / `world.c` write every pixel into an RGBA framebuffer (`fb`).
+- By default `mac_window.m` wraps that buffer in a `CGImage` and presents it
+  with `CGContextDrawImage` inside `-drawRect:`.
+- With `GTA6_METAL=1` (or `--metal`), it uploads the framebuffer to a
+  `CAMetalLayer` texture and blits it to the drawable instead. Uploads are
+  triple-buffered and non-blocking.
+- **No GPU rasterization yet.** Geometry, the z-buffer and lighting still run
+  on the CPU. Moving the renderer in `frame.c` / `world.c` to Metal shaders is
+  the change that would actually make the GPU do the work.
 
-- The executable is a `Mach-O 64-bit arm64` binary linked against **Cocoa** and
-  **CoreGraphics** only (`otool -L` shows no Metal, MetalKit or QuartzCore).
-- The game is a **software renderer**: `frame.c` / `world.c` write every pixel
-  into an RGBA framebuffer (`fb`).
-- `mac_window.m` wraps that buffer in a `CGImage` and presents it with
-  `CGContextDrawImage` inside `-drawRect:`. There is no `MTLDevice`,
-  `MTLCommandQueue` or `CAMetalLayer` anywhere in the source.
+Verified on this Mac (`Apple M4`, Metal 4):
 
-So the Mac's GPU is not doing the rendering — the CPU is.
-
-Your machine *does* support Metal:
-
+```sh
+$ ./GTA6.app/Contents/MacOS/gta6 --metal-test
+Metal device: Apple M4
+Unified memory: yes
+Metal blit test: PASS
 ```
-Chipset Model: Apple M4
-Metal Support: Metal 4
-```
 
-The hardware is Metal-capable; this build simply never asks for a Metal device.
-A Metal port would mean replacing the `CGImage` presentation with a
-`CAMetalLayer` + `MTLTexture` blit, and (for a real speed-up) moving the
-rasterizer in `frame.c` / `world.c` to Metal shaders. Just uploading the CPU
-framebuffer to a texture each frame would speed up *presentation* only, not the
-CPU rasterization, so the gain would be modest.
+Windowed comparison at 1280x720 (same CPU rendering, 8 second runs):
 
-### Measured on this Mac (CPU rendering only)
+| Present path | CPU present time | Window FPS |
+| --- | --- | --- |
+| CoreGraphics (`CGImage`) | ~0.3 ms | ~48 fps |
+| Metal (`CAMetalLayer`) | ~0.6 ms | ~55 fps |
+
+The `CGImage` call returns before compositing, so its CPU time is not directly
+comparable; end-to-end FPS is the useful number. Metal presentation is a small
+win here because the frame is CPU-bound. A real speed-up requires porting the
+rasterizer, not just the presentation.
+
+### Headless CPU benchmark
 
 | Resolution | Time per frame | FPS |
 | --- | --- | --- |
 | 1280x720 | ~11.5 ms | ~87 fps |
 | 1920x1080 | ~41.9 ms | ~24 fps |
-
-Run the same benchmark yourself with:
 
 ```sh
 ./GTA6.app/Contents/MacOS/gta6 --bench
@@ -57,12 +61,21 @@ sh mac/build.sh      # builds GTA6.app
 open GTA6.app        # launches the game
 ```
 
-Useful command-line flags (same binary, no window):
+Useful command-line flags:
 
 ```sh
 ./GTA6.app/Contents/MacOS/gta6 --help
 ./GTA6.app/Contents/MacOS/gta6 --width 1280 --height 720
 ./GTA6.app/Contents/MacOS/gta6 --shot frame.ppm --shot-frames 300
+
+# Metal presentation (CoreGraphics is still the default)
+GTA6_METAL=1 ./GTA6.app/Contents/MacOS/gta6
+open GTA6.app --args --metal
+
+# diagnostics
+./GTA6.app/Contents/MacOS/gta6 --metal-test
+GTA6_METAL=1 GTA6_METAL_LOG=1 GTA6_PRESENT_LOG=1 GTA6_EXIT_AFTER=8 \
+    ./GTA6.app/Contents/MacOS/gta6
 ```
 
 ## Keyboard and mouse tutorial

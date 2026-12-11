@@ -18,6 +18,6 @@ arrows or wasd to drive, enter to get in and out, mouse for the camera, m for th
 
 ## mac
 
-There is also a native macOS app that skips UEFI/QEMU: `sh mac/build.sh && open GTA6.app`. It is CPU-rendered through CoreGraphics and does **not** use Metal, even though the Mac supports it. See [mac/README.md](mac/README.md) for build notes, Metal status and the full keyboard/mouse tutorial.
+There is also a native macOS app that skips UEFI/QEMU: `sh mac/build.sh && open GTA6.app`. It is CPU-rendered; presentation uses CoreGraphics by default, with an optional Metal blit (`GTA6_METAL=1`) and a `--metal-test` check. Full GPU rasterization is not implemented. See [mac/README.md](mac/README.md) for build notes, Metal details and the full keyboard/mouse tutorial.
 
 The map is baked with `osm/bake.py` from OpenStreetMap, Miami-Dade County data, a NOAA lidar scan and NAIP photos. `lidar/steps.txt` has how, credits are in `MAP_DATA.txt` and `PEOPLE_DATA.txt`.

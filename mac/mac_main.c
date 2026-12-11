@@ -296,9 +296,17 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--frames") && i + 1 < argc) bench_frames = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--shot") && i + 1 < argc) shot = argv[++i];
         else if (!strcmp(argv[i], "--shot-frames") && i + 1 < argc) shot_frames = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--metal-test")) return mac_metal_selftest();
+        else if (!strcmp(argv[i], "--metal")) setenv("GTA6_METAL", "1", 1);
+        else if (!strcmp(argv[i], "--no-metal")) unsetenv("GTA6_METAL");
         else if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) {
             printf("usage: %s [--width N] [--height N] [--bench] [--frames N]\n"
-                   "          [--shot out.ppm] [--shot-frames N]\n", argv[0]);
+                   "          [--shot out.ppm] [--shot-frames N] [--metal-test]\n"
+                   "          [--metal | --no-metal]\n"
+                   "  GTA6_METAL=1       present through a CAMetalLayer\n"
+                   "  GTA6_METAL_LOG=1   log Metal frame counts\n"
+                   "  GTA6_PRESENT_LOG=1 log average present time\n"
+                   "  GTA6_EXIT_AFTER=N  quit the window after N seconds\n", argv[0]);
             return 0;
         }
     }

@@ -17,5 +17,6 @@ void mac_window_run(void);
 void mac_window_close(void);
 void mac_present(const unsigned int *fb, int width, int height);
 double mac_time_seconds(void);
+int  mac_metal_selftest(void);
 
 #endif

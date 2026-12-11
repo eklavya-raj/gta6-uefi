@@ -34,7 +34,7 @@ $CC $OBJCFLAGS -c mac/mac_window.m -o "$BUILD/mac_window.o"
 echo "linking $APP..."
 $CC -arch "$ARCH" -o "$APP/Contents/MacOS/gta6" \
     "$BUILD/mac_main.o" "$BUILD/assets_map.o" "$BUILD/assets_people.o" "$BUILD/mac_window.o" \
-    -framework Cocoa -framework CoreGraphics
+    -framework Cocoa -framework CoreGraphics -framework Metal -framework QuartzCore
 
 cp mac/Info.plist "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
