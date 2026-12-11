@@ -125,6 +125,23 @@ void mac_input_key(int vk, int down) {
     key_down[vk] = down;
     if (!down || was) return;   // taps fire on the press edge only
 
+    if (vk == 0x32) {                                       // ` / ~ toggles dev mode
+        if (!dev_on && map_open) map_toggle();              // close the map so the overlay shows
+        dev_key(DEV_TOGGLE);
+        return;
+    }
+    if (dev_on) {                                           // menu swallows game keys
+        switch (vk) {
+        case 0x7E: dev_key(DEV_UP); break;                  // up arrow
+        case 0x7D: dev_key(DEV_DOWN); break;                // down arrow
+        case 0x7B: dev_key(DEV_LEFT); break;                // left arrow
+        case 0x7C: dev_key(DEV_RIGHT); break;               // right arrow
+        case 0x24: case 0x4C: case 0x03: dev_key(DEV_CONFIRM); break;
+        default: break;
+        }
+        return;
+    }
+
     switch (vk) {
     case 0x24: case 0x4C: case 0x03: enter_tap = 1; break;  // return / keypad enter / F
     case 0x07: fire_tap = 18; break;                        // X

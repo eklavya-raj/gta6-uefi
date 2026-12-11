@@ -141,6 +141,67 @@ static int num_text(char *b, int n) {
     return k;
 }
 
+static void blend_rect(int x0, int y0, int x1, int y1, u32 c, int a) {
+    x0 = maxi(x0, 0); y0 = maxi(y0, 0); x1 = mini(x1, W); y1 = mini(y1, H);
+    for (int y = y0; y < y1; y++)
+        for (int x = x0; x < x1; x++)
+            fb[y * W + x] = mix(fb[y * W + x], c, (u32)a);
+}
+
+// translucent cheat menu, drawn over the hud while dev mode is on
+static void dev_overlay(void) {
+    if (!dev_on) return;
+    int dp = maxi(2, H / 200);
+    int fit = maxi(1, (W - dp * 12) / (38 * 6));
+    if (dp > fit) dp = fit;
+    int adv = 6 * dp, rh = 9 * dp;
+    int x = dp * 8, y = dp * 8;
+    int x1 = x + 38 * adv;
+    int rows = DEV_COUNT;
+    int fy = y + rh + rows * rh + dp * 2;
+    int y1 = fy + 2 * rh;
+    blend_rect(x - dp * 2, y - dp * 2, x1 + dp * 2, y1 + dp * 2, 0x0a1018, 238);
+    int b = maxi(1, dp / 2);
+    rect(x - dp * 2, y - dp * 2, x1 + dp * 2, y - dp * 2 + b, 0x38ff9a);
+    rect(x - dp * 2, y1 + dp * 2 - b, x1 + dp * 2, y1 + dp * 2, 0x38ff9a);
+    rect(x - dp * 2, y - dp * 2, x - dp * 2 + b, y1 + dp * 2, 0x38ff9a);
+    rect(x1 + dp * 2 - b, y - dp * 2, x1 + dp * 2, y1 + dp * 2, 0x38ff9a);
+    text("DEV MODE", x, y, dp, 0x74ffb2);
+    text("TILDE CLOSE", x1 - 11 * adv, y, dp, 0x80b098);
+
+    static const char *labs[DEV_COUNT] = {"TIME OF DAY", "TIME SPEED", "PAUSE CLOCK", "FAST WALK", "SPAM VEHICLES", "SPAWN VEHICLE"};
+    for (int i = 0; i < rows; i++) {
+        int ry = y + rh + i * rh;
+        char v[16];
+        int n = 0;
+        if (i == DEV_TIME) {
+            int hh = (int)tod, mm = (int)((tod - hh) * 60);
+            v[n++] = (char)('0' + hh / 10); v[n++] = (char)('0' + hh % 10);
+            v[n++] = ':';
+            v[n++] = (char)('0' + mm / 10); v[n++] = (char)('0' + mm % 10);
+        } else if (i == DEV_SPEED) {
+            n = num_text(v, (int)dev_speeds[dev_speed_i]);
+            v[n++] = 'X';
+        } else if (i == DEV_PAUSE || i == DEV_FAST_WALK || i == DEV_SPAM) {
+            int on = i == DEV_PAUSE ? dev_pause : i == DEV_FAST_WALK ? dev_fast_walk : dev_spam_cars;
+            const char *t = on ? "ON" : "OFF";
+            while (*t) v[n++] = *t++;
+        } else {
+            const char *t = "PRESS ENTER";
+            while (*t) v[n++] = *t++;
+        }
+        v[n] = 0;
+        if (i == dev_sel) {
+            blend_rect(x - dp, ry - dp, x1 - dp * 2, ry + 7 * dp + dp, 0x1a4a34, 170);
+            rect(x - dp * 3, ry + dp, x - dp * 2, ry + 6 * dp, 0x60ffb0);
+        }
+        text(labs[i], x, ry, dp, i == dev_sel ? 0xffffff : 0xb8d8c8);
+        text(v, x + 15 * adv, ry, dp, i == dev_sel ? 0xffd23f : 0xe8f4ec);
+    }
+    text("UP DOWN SELECT   LEFT RIGHT CHANGE", x, fy, dp, 0x88b8a0);
+    text("ENTER TOGGLE", x, fy + rh, dp, 0x88b8a0);
+}
+
 static void draw_hud(void) {
     int px = H / 160 + 1;
     char buf[16];
@@ -263,4 +324,5 @@ static void draw_hud(void) {
         text(t, px * 6, px * 5, px, 0xffffff);
     }
 #endif
+    dev_overlay();
 }

@@ -123,6 +123,27 @@ Aiming follows the **character's facing**, so turn with `A` / `D` to aim.
 
 You start with a pistol and 60 rounds. Ammo pickups refill the pistol and SMG.
 
+### Dev mode / cheats
+
+Press `~` (the grave/tilde key) to open the dev overlay. The game keeps running
+underneath, so time changes and spawned cars are visible immediately.
+
+| Key | Action |
+| --- | --- |
+| `~` | Open / close dev mode |
+| `↑` / `↓` | Select a row |
+| `←` / `→` | Change time of day (±10 min) or cycle clock speed |
+| `Enter` | Toggle / confirm the selected row |
+
+| Row | What it does |
+| --- | --- |
+| `TIME OF DAY` | Jump the in-game clock to any hour |
+| `TIME SPEED` | 1x, 2x, 5x, 10x or 60x game time |
+| `PAUSE CLOCK` | Freeze time at the current moment |
+| `FAST WALK` | 3.2x on-foot movement speed |
+| `SPAM VEHICLES` | Keep dropping parked cars around you |
+| `SPAWN VEHICLE` | Spawn one car next to you |
+
 ### Map
 
 | Key | Action |

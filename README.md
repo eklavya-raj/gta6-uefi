@@ -14,7 +14,7 @@ qemu-system-x86_64 -machine q35 -m 512 -bios OVMF.fd -drive format=raw,file=fat:
 
 build needs clang and lld-link, or skip it and use the `game.efi` that's already here. I've only run it in qemu so far.
 
-arrows or wasd to drive, enter to get in and out, mouse for the camera, m for the map, j in a taxi for fares, 1 2 3 for weapons, ctrl to shoot.
+arrows or wasd to drive, enter to get in and out, mouse for the camera, m for the map, j in a taxi for fares, 1 2 3 for weapons, ctrl to shoot. press ~ for dev mode (time speed, pause clock, fast walk, vehicle spawning).
 
 ## mac
 

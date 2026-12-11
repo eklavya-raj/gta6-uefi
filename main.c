@@ -102,10 +102,24 @@ static void raw_keys(void) {
         // top bit set means the key got let go
         int code = (sc & 0x7f) | k_ext, down = !(sc & 0x80);
         k_ext = 0;
-        if (down && !kdown[code] && (code == 0x1c || code == 0x21 || code == 0x9c)) enter_tap = 1;
-        if (down && !kdown[code] && code == 0x24) key_job = 1;
-        if (down && !kdown[code] && (code == 0x32 || (code == 0x01 && map_open))) key_map = 1;
-        if (down && !kdown[code] && code >= 0x02 && code <= 0x04) key_wpn = code - 1;
+        if (down && !kdown[code]) {
+            if (code == 0x29) {                           // ` / ~ opens the cheat menu
+                if (!dev_on && map_open) map_toggle();
+                dev_key(DEV_TOGGLE);
+            }
+            else if (dev_on) {                           // menu keys only while its up
+                if (code == 0x48 || code == 0xc8) dev_key(DEV_UP);
+                else if (code == 0x50 || code == 0xd0) dev_key(DEV_DOWN);
+                else if (code == 0x4b || code == 0xcb) dev_key(DEV_LEFT);
+                else if (code == 0x4d || code == 0xcd) dev_key(DEV_RIGHT);
+                else if (code == 0x1c || code == 0x9c) dev_key(DEV_CONFIRM);
+            } else {
+                if (code == 0x1c || code == 0x21 || code == 0x9c) enter_tap = 1;
+                if (code == 0x24) key_job = 1;
+                if (code == 0x32 || (code == 0x01 && map_open)) key_map = 1;
+                if (code >= 0x02 && code <= 0x04) key_wpn = code - 1;
+            }
+        }
         kdown[code] = (u8)down;
     }
     int map[5][3] = {{0xc8, 0x11, 0}, {0xd0, 0x1f, 0}, {0xcd, 0x20, 0}, {0xcb, 0x1e, 0}, {0x39, 0, 0}};
@@ -121,7 +135,17 @@ static void read_keys(void) {
     if (raw_kbd) { raw_keys(); return; }
     InputKey k;
     while (con_in->read_key(con_in, &k) == 0) {
-        if (k.ch == 13 || k.ch == 'f' || k.ch == 'F') enter_tap = 1;
+        if (k.ch == '`' || k.ch == '~') {
+            if (!dev_on && map_open) map_toggle();
+            dev_key(DEV_TOGGLE);
+        }
+        else if (dev_on) {
+            if (k.scan == 1) dev_key(DEV_UP);
+            else if (k.scan == 2) dev_key(DEV_DOWN);
+            else if (k.scan == 3) dev_key(DEV_RIGHT);
+            else if (k.scan == 4) dev_key(DEV_LEFT);
+            else if (k.ch == 13) dev_key(DEV_CONFIRM);
+        } else if (k.ch == 13 || k.ch == 'f' || k.ch == 'F') enter_tap = 1;
         else if (k.ch == ' ') hold[4] = 18;
         else if (k.ch == 'x' || k.ch == 'X') fire_tap = 18;
         else if (k.ch == 'j' || k.ch == 'J') key_job = 1;
