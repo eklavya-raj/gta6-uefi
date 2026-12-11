@@ -8,7 +8,11 @@ typedef int i32;
 typedef long long i64;
 typedef u64 usize;
 
+#ifdef GTA6_NATIVE
+#define EFIAPI
+#else
 #define EFIAPI __attribute__((ms_abi))
+#endif
 
 typedef struct { u32 a; u16 b, c; u8 d[8]; } Guid;
 

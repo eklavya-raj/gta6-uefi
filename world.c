@@ -1,6 +1,8 @@
 // real miami baked by osm bake py
 // map data (c) openstreetmap contributors
+#ifndef GTA6_NATIVE
 __asm__(".section .rdata,\"dr\"\n.p2align 4\n.globl mapz\nmapz:\n.incbin \"map.lz\"\n.text\n");
+#endif
 extern const u8 mapz[];
 static const u8 *mapdata;
 

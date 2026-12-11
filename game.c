@@ -61,6 +61,15 @@ static int fire_cd, aim_t, shake, hit_cd;
 static float foot_sink;
 static float foot_phase;
 
+// dev mode, opened with the tilde key. Time controls and cheats live here.
+enum { DEV_TIME, DEV_SPEED, DEV_PAUSE, DEV_FAST_WALK, DEV_SPAM, DEV_SPAWN, DEV_COUNT };
+enum { DEV_TOGGLE, DEV_UP, DEV_DOWN, DEV_LEFT, DEV_RIGHT, DEV_CONFIRM };
+static int dev_on, dev_sel;
+static const float dev_speeds[] = {1.0f, 2.0f, 5.0f, 10.0f, 60.0f};
+#define DEV_SPEEDS 5
+static int dev_speed_i;
+static int dev_pause, dev_fast_walk, dev_spam_cars;
+
 enum { FX_SMOKE, FX_BLACK, FX_FIRE, FX_FLASH, FX_SPARK, FX_SPLASH };
 typedef struct { float x, y, z, vx, vy, vz, size, grow; int life, max, type; } Fx;
 #define FXN 360
@@ -1572,6 +1581,7 @@ static void walk_me(void) {
     if (hold[3]) foot_a += 0.05f;
     if (hold[2]) foot_a -= 0.05f;
     float sp = hold[0] ? 0.031f : hold[1] ? -0.012f : 0;
+    if (dev_fast_walk) sp *= 3.2f;
     if (foot_sink > 0) sp *= 0.3f;
     walking = sp != 0;
     foot_phase += absf(sp) * (sp > 0.02f ? 4.9f : 11.6f);
@@ -1596,9 +1606,118 @@ static void mouse_look(void) {
     mouse_dx = mouse_dy = 0;
 }
 
+// ---- dev mode: time controls and cheats -----------------------------------
+static int dev_spot_ok(Car *self, float x, float y, float a) {
+    if (solid(x, y)) return 0;
+    float ca = cosf_(a), sa = sinf_(a);
+    static const float cx[4] = {0.86f, 0.86f, -0.86f, -0.86f};
+    static const float cy[4] = {0.42f, -0.42f, 0.42f, -0.42f};
+    for (int i = 0; i < 4; i++) {
+        float px = x + cx[i] * ca - cy[i] * sa, py = y + cx[i] * sa + cy[i] * ca;
+        if (solid(px, py)) return 0;
+    }
+    for (int i = 0; i < CARS; i++) {
+        Car *o = &cars[i];
+        if (o == self || !o->mode) continue;
+        float dx = o->x - x, dy = o->y - y;
+        if (dx * dx + dy * dy < 2.8f * 2.8f) return 0;
+    }
+    for (int i = 0; i < PEOPLE; i++) {
+        Person *p = &people[i];
+        if (p->dead) continue;
+        float dx = p->x - x, dy = p->y - y;
+        if (dx * dx + dy * dy < 1.6f * 1.6f) return 0;
+    }
+    return 1;
+}
+
+static int dev_near_cars(void) {
+    int n = 0;
+    for (int i = 0; i < CARS; i++)
+        if (cars[i].mode && dist2_me(cars[i].x, cars[i].y) < 30 * 30) n++;
+    return n;
+}
+
+static void dev_spawn_vehicle(void) {
+    int pick = -1;
+    float bd = 0;
+    for (int i = 0; i < CARS; i++) {
+        Car *c = &cars[i];
+        if (i == mine) continue;
+        if (!c->mode) { pick = i; break; }
+        if (c->mode == M_COP) continue;
+        float d = dist2_me(c->x, c->y);
+        if (pick < 0 || d > bd) { pick = i; bd = d; }
+    }
+    if (pick < 0) return;
+    Car *c = &cars[pick];
+    float base = mine >= 0 ? cars[mine].a : foot_a;
+    float px = mine >= 0 ? cars[mine].x : foot_x;
+    float py = mine >= 0 ? cars[mine].y : foot_y;
+    float ca = cosf_(base), sa = sinf_(base);
+    static const float ox[10] = {4.5f, -4.5f, 0.0f, 0.0f, 4.0f, 4.0f, -4.0f, -4.0f, 6.5f, -6.5f};
+    static const float oy[10] = {0.0f, 0.0f, 3.5f, -3.5f, 3.5f, -3.5f, 3.5f, -3.5f, 0.0f, 0.0f};
+    for (int i = 0; i < 10; i++) {
+        float x = px + ca * ox[i] - sa * oy[i];
+        float y = py + sa * ox[i] + ca * oy[i];
+        int g = ground_kind(x, y);
+        if (g != 1 && g != 2 && g != 4) continue;
+        if (!dev_spot_ok(c, x, y, base)) continue;
+        reset_car(c);
+        c->x = x; c->y = y; c->a = base;
+        c->mode = M_PARKED;
+        paint_car(c);
+        say("CHEAT", " VEHICLE SPAWNED", -1);
+        return;
+    }
+    say("NO ROOM", " FOR A CAR", -1);
+}
+
+static void dev_adjust(int d) {
+    switch (dev_sel) {
+    case DEV_TIME:
+        tod += d * (1.0f / 6.0f);
+        if (tod >= 24) tod -= 24;
+        if (tod < 0) tod += 24;
+        break;
+    case DEV_SPEED:
+        dev_speed_i = (dev_speed_i + (d > 0 ? 1 : DEV_SPEEDS - 1)) % DEV_SPEEDS;
+        break;
+    case DEV_PAUSE: dev_pause = !dev_pause; break;
+    case DEV_FAST_WALK: dev_fast_walk = !dev_fast_walk; break;
+    case DEV_SPAM: dev_spam_cars = !dev_spam_cars; break;
+    case DEV_SPAWN: dev_spawn_vehicle(); break;
+    }
+}
+
+// the platform layer turns key presses into these calls, so the UEFI and the
+// native macOS build share the exact same menu behaviour
+static void dev_key(int a) {
+    if (a == DEV_TOGGLE) { dev_on = !dev_on; dev_sel = 0; return; }
+    if (!dev_on) return;
+    switch (a) {
+    case DEV_UP: dev_sel = (dev_sel + DEV_COUNT - 1) % DEV_COUNT; break;
+    case DEV_DOWN: dev_sel = (dev_sel + 1) % DEV_COUNT; break;
+    case DEV_LEFT: dev_adjust(-1); break;
+    case DEV_RIGHT: dev_adjust(1); break;
+    case DEV_CONFIRM: dev_adjust(1); break;
+    }
+}
+
+static void dev_tick(void) {
+    if (dev_spam_cars && !caught && (tick % 60) == 0 && dev_near_cars() < 14) dev_spawn_vehicle();
+}
+
 static void step(void) {
     for (int i = 0; i < 5; i++) if (hold[i]) hold[i]--;
+    if (dev_on) {
+        for (int i = 0; i < 5; i++) hold[i] = 0;
+        enter_tap = 0; fire_held = fire_tap = 0;
+        mouse_left = mouse_right = 0;
+        mouse_dx = mouse_dy = 0;
+    }
     tick++;
+    dev_tick();
     mouse_look();
 #ifdef BURNTEST
     if (tick == 900) {
@@ -1610,7 +1729,7 @@ static void step(void) {
     if (tick == 1080) cars[PARK0].hp = 119;
 #endif
     sea_t += 0.0015f;
-    tod += 1.0f / 3600;
+    if (!dev_pause) tod += dev_speeds[dev_speed_i] / 3600;
     if (tod >= 24) tod -= 24;
     if (caught) { enter_tap = 0; if (--caught == 0) respawn(); }
     else {

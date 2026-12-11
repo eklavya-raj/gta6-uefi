@@ -1,6 +1,8 @@
 // no libc so the stuff the compiler expects lives here
 int _fltused = 0;
 
+#ifndef GTA6_NATIVE
+// the mac build links against libSystem, which has these already
 void *memset(void *d, int c, usize n) {
     u8 *p = d;
     while (n--) *p++ = (u8)c;
@@ -13,6 +15,7 @@ void *memcpy(void *d, const void *s, usize n) {
     while (n--) *p++ = *q++;
     return d;
 }
+#endif
 
 static inline float sqrtf_(float x) { return __builtin_sqrtf(x); }
 static inline float absf(float x) { return x < 0 ? -x : x; }
